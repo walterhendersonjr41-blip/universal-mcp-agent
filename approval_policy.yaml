@@ -1,0 +1,35 @@
+# Actions in this file always wait for the owner to press Approve,
+# including when another AI issued the command.
+# Tokens are split on underscores and punctuation so send_email is gated
+# but assign or design is not.
+require_approval:
+  - id: send
+    description: Send a message, email, or text under the owner's name
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(send|email|sms|mail|message|compose)(?:[^A-Za-z0-9]|$)"
+    argument_regex: "(?i)(?:^|[^A-Za-z0-9])(recipient|to_email|phone_number|sms_body)(?:[^A-Za-z0-9]|$)"
+
+  - id: post
+    description: Post or publish on a website or social app
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(post|publish|tweet|share|comment|upload_video)(?:[^A-Za-z0-9]|$)"
+
+  - id: pay
+    description: Pay, buy, or charge money
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(pay|purchase|checkout|buy|charge|place_order)(?:[^A-Za-z0-9]|$)"
+    argument_regex: "(?i)(?:^|[^A-Za-z0-9])(amount|price|card|payment|currency)(?:[^A-Za-z0-9]|$)"
+
+  - id: move_money
+    description: Move cash or crypto, transfer, withdraw, or trade
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(transfer|withdraw|wire|deposit|crypto_send|trade|swap|send_funds)(?:[^A-Za-z0-9]|$)"
+    argument_regex: "(?i)(?:^|[^A-Za-z0-9])(wallet|iban|routing|account_number|dest_address)(?:[^A-Za-z0-9]|$)"
+
+  - id: sign
+    description: Sign a document or put a signature on a form
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(sign|signature|countersign)(?:[^A-Za-z0-9]|$)"
+
+  - id: go_live
+    description: Go live on camera or start a livestream
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(go_live|livestream|start_stream|camera_live|broadcast)(?:[^A-Za-z0-9]|$)"
+
+  - id: accept_paid_job
+    description: Accept or start a paid job
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(accept_job|take_job|apply_job|start_paid_job)(?:[^A-Za-z0-9]|$)"

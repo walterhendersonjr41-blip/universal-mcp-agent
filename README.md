@@ -1,2 +1,128 @@
-# universal-mcp-agent
-Swap-any-AI agent with browser, video, posting and PDF tools; asks the owner before sending or paying.
+# Universal MCP Agent
+
+A worker you (or another AI) can plug in and use. It can think with almost any AI model, use a browser, work with files, and put finished work in a pickup outbox. It will not send, post, pay, sign, go live, or take a paid job until you press **Approve**.
+
+This is the first working core. Later features are listed in [ROADMAP.md](ROADMAP.md).
+
+## What works now
+
+- Talk to it in a simple web dashboard
+- Swap the brain with one setting (`LLM_MODEL`). The default is a free Gemini model
+- Other AIs can command it with an API key (up to two at a time)
+- Other AIs can also add it as an MCP tool
+- A live log of every tool it uses
+- An approval queue, including when another AI asked it to do something sensitive
+- A pickup outbox for finished files
+- A **Take over browser** button that pauses the agent until you give the browser back
+- A written record of actions, with secrets removed
+- A truth rule: it only reports what it actually did, and it says when something failed
+- It tries to understand typos. If something is really unclear, it asks one short question
+- A second-opinion tool that asks a second model
+
+## One-time setup (GitHub Codespaces)
+
+1. Open this repository in a GitHub Codespace. It will install Python, Node, and the browser tool for you.
+2. Get a free Gemini key at [Google AI Studio](https://aistudio.google.com/apikey).
+3. In the Codespace, open **Settings → Secrets**, or the Codespaces secrets for this repo, and add:
+   - `GEMINI_API_KEY` — the key you just created
+   - `DASHBOARD_TOKEN` — any long random password you invent, used to open the dashboard
+   - `WORKER_API_KEYS` — optional. One or two long random keys, separated by a comma, for other AIs
+4. Restart the Codespace so the secrets show up, then run this one command:
+
+```bash
+./start.sh
+```
+
+5. Open the forwarded port **8080** and paste your dashboard token.
+
+You can also copy `.env.example` to `.env` and fill it in if you are running on your own computer instead of Codespaces.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# put your keys in .env, then:
+./start.sh
+```
+
+If `DASHBOARD_TOKEN` is missing, the agent prints a one-run token in the terminal when it starts. Use that to log in.
+
+## Let another AI use this as a tool
+
+**Option A — API key (easy hookup)**
+
+Give the other AI this address and one worker key:
+
+```
+POST /v1/command
+Authorization: Bearer YOUR_WORKER_KEY
+Content-Type: application/json
+
+{"prompt": "Write a short summary of the workspace files and put it in the outbox."}
+```
+
+You can have at most two worker keys active. To turn a key off, use the dashboard revoke call:
+
+```
+POST /api/keys/revoke
+{"key": "the-key-to-turn-off"}
+```
+
+**Option B — MCP**
+
+In the other AI's MCP settings, add:
+
+```json
+{
+  "mcpServers": {
+    "universal-mcp-agent": {
+      "command": "python",
+      "args": ["-m", "universal_mcp_agent", "mcp"],
+      "cwd": "/path/to/universal-mcp-agent"
+    }
+  }
+}
+```
+
+The tools it gets are `run_task`, `get_task`, `list_outbox`, and `status`. Sensitive work still waits for your approval on the dashboard.
+
+## Changing the brain
+
+Set `LLM_MODEL` to any [LiteLLM](https://docs.litellm.ai/docs/providers) model string, or pick one in the dashboard. Examples:
+
+- `gemini/gemini-2.5-flash` (default, free key)
+- `openai/gpt-4o-mini` (needs `OPENAI_API_KEY`)
+- `anthropic/claude-sonnet-4-5` (needs `ANTHROPIC_API_KEY`)
+- `xai/grok-4-fast` (needs `XAI_API_KEY`)
+
+## What always needs your OK
+
+These wait in the approval queue, even if another AI asked for them:
+
+- Send a message, email, or text under your name
+- Post or publish
+- Pay or buy
+- Move cash or crypto
+- Sign a document
+- Go live on camera
+- Accept a paid job
+
+The rules live in `approval_policy.yaml`. You can edit that file.
+
+## Tests
+
+```bash
+source .venv/bin/activate
+pytest
+```
+
+The tests use a fake model and fake tools. They do not need an API key and they do not talk to the internet.
+
+## Honest limits of this first version
+
+The browser and file tools need Node.js, because they start through `mcp_servers.json`. If one of those tools fails to start, the dashboard will say so and the rest of the agent still runs.
+
+Paid jobs, phone calls, cameras, cursive signatures, flash drives, and funding searches are planned, not built yet. See [ROADMAP.md](ROADMAP.md).
+
+Money this agent helps you earn can count as income. If you receive disability or other benefits, talk to your benefits helper before the first payment lands.

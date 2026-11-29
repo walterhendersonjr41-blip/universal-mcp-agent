@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Universal MCP Agent</title>
+  <style>
+    :root {
+      --bg: #101216;
+      --panel: #1a1d24;
+      --ink: #e8eaed;
+      --muted: #9aa0a6;
+      --line: #2a2f3a;
+      --accent: #7ab4ff;
+      --ok: #6ecf8e;
+      --warn: #f5c15c;
+      --bad: #ff8a80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.45 system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+    h1 { font-size: 1.05rem; margin: 0; font-weight: 650; }
+    h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+    main {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 14px;
+      padding: 14px;
+      min-height: calc(100vh - 62px);
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat { grid-row: 1 / span 2; }
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--ink);
+      background: #11141a;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      background: #243044;
+      border-color: #31507a;
+      cursor: pointer;
+    }
+    button:hover { background: #2c3d58; }
+    button.danger { background: #3a2424; border-color: #7a3a3a; }
+    button.ok { background: #1e3a2a; border-color: #3d7a52; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #messages, #log, #approvals, #outbox {
+      overflow: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bubble, .item, .logline {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #12151c;
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bubble.user { border-color: #3a5070; }
+    .bubble.agent { border-color: #3a5a44; }
+    .muted { color: var(--muted); }
+    .warn { color: var(--warn); }
+    .ok { color: var(--ok); }
+    .bad { color: var(--bad); }
+    #composer { display: flex; gap: 8px; margin-top: 8px; }
+    #composer textarea { flex: 1; min-height: 58px; resize: vertical; }
+    #login {
+      max-width: 420px;
+      margin: 12vh auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    #login p { color: var(--muted); }
+    #app { display: none; }
+    #app.ready { display: block; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      .chat { grid-row: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="login">
+    <h1>Universal MCP Agent</h1>
+    <p>Enter the dashboard token from your <code>.env</code> file or the token printed when the agent started.</p>
+    <div class="row">
+      <input id="token" type="password" placeholder="Dashboard token" style="flex:1">
+      <button id="loginBtn" type="button">Open</button>
+    </div>
+    <p id="loginError" class="bad"></p>
+  </div>
+
+  <div id="app">
+    <header>
+      <h1>Universal MCP Agent</h1>
+      <div class="row">
+        <label class="muted">Model
+          <select id="model"></select>
+        </label>
+        <button id="browserBtn" type="button">Take over browser</button>
+        <span id="status" class="muted"></span>
+      </div>
+    </header>
+    <main>
+      <section class="chat">
+        <h2>Chat</h2>
+        <div id="messages"></div>
+        <form id="composer">
+          <textarea id="prompt" placeholder="Tell the agent what to do" required></textarea>
+          <button type="submit">Send</button>
+        </form>
+      </section>
+      <section>
+        <h2>Live tool log</h2>
+        <div id="log"></div>
+      </section>
+      <section>
+        <h2>Approval queue</h2>
+        <div id="approvals" class="muted">Nothing waiting.</div>
+      </section>
+      <section>
+        <h2>Outbox</h2>
+        <div id="outbox" class="muted">Empty.</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let browserPaused = false;
+
+    async function api(path, options = {}) {
+      const headers = Object.assign({"Content-Type": "application/json"}, options.headers || {});
+      const res = await fetch(path, Object.assign({}, options, { headers, credentials: "same-origin" }));
+      if (res.status === 401) throw new Error("unauthorized");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
+      return data;
+    }
+
+    async function login() {
+      $("loginError").textContent = "";
+      try {
+        await api("/api/login", { method: "POST", body: JSON.stringify({ token: $("token").value }) });
+        $("login").style.display = "none";
+        $("app").classList.add("ready");
+        await boot();
+      } catch (err) {
+        $("loginError").textContent = "That token did not work.";
+      }
+    }
+
+    async function boot() {
+      try {
+        const status = await api("/api/status");
+        fillStatus(status);
+        await refreshApprovals();
+        await refreshOutbox();
+        listenEvents();
+      } catch (err) {
+        $("app").classList.remove("ready");
+        $("login").style.display = "block";
+      }
+    }
+
+    function fillStatus(status) {
+      browserPaused = status.browser_paused;
+      $("browserBtn").textContent = browserPaused ? "Give back browser" : "Take over browser";
+      $("browserBtn").className = browserPaused ? "ok" : "danger";
+      const failed = Object.keys(status.mcp_failed || {});
+      $("status").textContent = failed.length
+        ? status.tools + " tools. Some MCP servers failed to start."
+        : status.tools + " tools ready.";
+      const select = $("model");
+      select.innerHTML = "";
+      (status.models || []).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === status.model) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    $("model").addEventListener("change", async (event) => {
+      await api("/api/model", { method: "POST", body: JSON.stringify({ model: event.target.value }) });
+    });
+
+    $("browserBtn").addEventListener("click", async () => {
+      const path = browserPaused ? "/api/browser/release" : "/api/browser/takeover";
+      const data = await api(path, { method: "POST", body: "{}" });
+      browserPaused = data.browser_paused;
+      $("browserBtn").textContent = browserPaused ? "Give back browser" : "Take over browser";
+      $("browserBtn").className = browserPaused ? "ok" : "danger";
+    });
+
+    $("composer").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = $("prompt").value.trim();
+      if (!text) return;
+      addBubble("user", text);
+      $("prompt").value = "";
+      addBubble("agent", "Working…", "pending");
+      try {
+        const job = await api("/api/chat", { method: "POST", body: JSON.stringify({ message: text }) });
+        const node = document.querySelector(".bubble.pending");
+        if (node) {
+          node.classList.remove("pending");
+          node.textContent = formatJob(job);
+        }
+      } catch (err) {
+        const node = document.querySelector(".bubble.pending");
+        if (node) {
+          node.classList.remove("pending");
+          node.textContent = "That didn't work: " + err.message;
+        }
+      }
+      await refreshApprovals();
+      await refreshOutbox();
+    });
+
+    function formatJob(job) {
+      if (job.status === "needs_approval") {
+        return "Waiting for your approval. Check the approval queue.";
+      }
+      return job.reply || job.error || job.status;
+    }
+
+    function addBubble(role, text, extra) {
+      const div = document.createElement("div");
+      div.className = "bubble " + role + (extra ? " " + extra : "");
+      div.textContent = text;
+      $("messages").appendChild(div);
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+
+    function addLog(event) {
+      const div = document.createElement("div");
+      div.className = "logline";
+      const kind = event.type || "event";
+      const msg = event.message || JSON.stringify(event);
+      div.innerHTML = "<strong>" + escapeHtml(kind) + "</strong> " + escapeHtml(msg);
+      $("log").prepend(div);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    async function refreshApprovals() {
+      const data = await api("/api/approvals");
+      const pending = (data.approvals || []).filter((row) => row.status === "pending");
+      const box = $("approvals");
+      box.innerHTML = "";
+      if (!pending.length) {
+        box.className = "muted";
+        box.textContent = "Nothing waiting.";
+        return;
+      }
+      box.className = "";
+      pending.forEach((row) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        const args = JSON.stringify(row.arguments || {}, null, 2);
+        div.innerHTML =
+          "<div><strong>" + escapeHtml(row.rule_id) + "</strong> · " + escapeHtml(row.tool_name) +
+          "</div><div class='muted'>from " + escapeHtml(row.source) + "</div>" +
+          "<pre class='muted' style='margin:8px 0 0;white-space:pre-wrap'>" + escapeHtml(args) + "</pre>" +
+          "<div class='row' style='margin-top:8px'>" +
+          "<button class='ok' data-act='approve' data-id='" + row.id + "'>Approve</button>" +
+          "<button class='danger' data-act='deny' data-id='" + row.id + "'>Deny</button></div>";
+        box.appendChild(div);
+      });
+    }
+
+    $("approvals").addEventListener("click", async (event) => {
+      const btn = event.target.closest("button");
+      if (!btn) return;
+      const act = btn.getAttribute("data-act");
+      const id = btn.getAttribute("data-id");
+      const jobWrap = await api("/api/approvals/" + id + "/" + act, { method: "POST", body: "{}" });
+      await refreshApprovals();
+      await refreshOutbox();
+      if (jobWrap.job && jobWrap.job.reply) addBubble("agent", formatJob(jobWrap.job));
+    });
+
+    async function refreshOutbox() {
+      const data = await api("/api/outbox");
+      const box = $("outbox");
+      const items = data.items || [];
+      if (!items.length) {
+        box.className = "muted";
+        box.textContent = "Empty.";
+        return;
+      }
+      box.className = "";
+      box.innerHTML = items.map((item) =>
+        "<div class='item'><a href='/api/outbox/" + encodeURIComponent(item.name) +
+        "' style='color:var(--accent)'>" + escapeHtml(item.name) + "</a>" +
+        " <span class='muted'>(" + item.size + " bytes)</span></div>"
+      ).join("");
+    }
+
+    function listenEvents() {
+      const source = new EventSource("/api/events");
+      source.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          addLog(data);
+          if (data.type === "approval_pending") refreshApprovals();
+          if (data.type === "tool_result" && /outbox/i.test(data.message || "")) refreshOutbox();
+        } catch (err) { /* ignore a bad event and keep listening */ }
+      };
+    }
+
+    $("loginBtn").addEventListener("click", login);
+    $("token").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") login();
+    });
+
+    // If a dashboard cookie is already set, skip the login box.
+    fetch("/api/status", { credentials: "same-origin" }).then((res) => {
+      if (res.ok) {
+        $("login").style.display = "none";
+        $("app").classList.add("ready");
+        boot();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 A worker you (or another AI) can plug in and use. It can think with almost any AI model, use a browser, work with files, and put finished work in a pickup outbox. It will not send, post, pay, sign, go live, or take a paid job until you press **Approve**.
 
-This is the first working core. Later features are listed in [ROADMAP.md](ROADMAP.md).
+See [CHANGELOG.md](CHANGELOG.md) for what has been built, and [ROADMAP.md](ROADMAP.md) for later work.
 
 ## What works now
 
@@ -28,6 +28,13 @@ This is the first working core. Later features are listed in [ROADMAP.md](ROADMA
 - Helpers for YouTube, YouTube Music, TikTok, and Facebook/Marketplace (posts and uploads wait for approval)
 - A video maker that joins moving clips with ffmpeg and can add a music bed (not a slideshow)
 - Voice input in the dashboard through the browser's speech-to-text
+- Gmail drafts (OAuth; off until connected). Drafts are not sent automatically
+- Publish a folder to GitHub Pages after approval (`gh` or `GITHUB_TOKEN`)
+- A low-data URL watch list, Google Trends (and optional YouTube popular videos)
+- Private patent search (USPTO / Google Patents)
+- Undo/rewind for files the agent overwrites, and self-repair that restarts a failed MCP tool once
+- A morning report, an always-on service mode, and a free GitHub Actions daily wake-up
+- Camera record, livestream after approval, and a visitor live chat (off until a token is set)
 
 ## One-time setup (GitHub Codespaces)
 
@@ -98,6 +105,19 @@ In the other AI's MCP settings, add:
 
 The tools it gets are `run_task`, `get_task`, `list_outbox`, and `status`. Sensitive work still waits for your approval on the dashboard.
 
+## Daily routine (GitHub Actions, free)
+
+A workflow at `.github/workflows/routine.yml` can run every morning at 8 AM Eastern (America/New_York). Until you set the `ROUTINE_ENABLED` repository secret to `true`, the job prints that it is off and does nothing else (it does not even install packages).
+
+When you are ready:
+
+1. Settings → Secrets and variables → Actions → New repository secret.
+2. Add `ROUTINE_ENABLED` with the value `true`.
+3. Optional: `ROUTINE_WEBHOOK_URL` (your running agent's `https://.../api/routine`) and `ROUTINE_WEBHOOK_TOKEN` (or reuse `DASHBOARD_TOKEN`) so the workflow wakes that process. If those are omitted, the job runs the morning report, watch list, and trends inside the Actions runner itself.
+4. Optional: `YOUTUBE_API_KEY` for popular-video trend lines.
+
+You can also run `python -m universal_mcp_agent routine` on your own computer; it exits 0 and does no work when `ROUTINE_ENABLED` is unset. To keep the dashboard running in the background, use `./start.sh service` or the sample unit in `deploy/universal-mcp-agent.service`.
+
 ## Changing the brain
 
 Set `LLM_MODEL` to any [LiteLLM](https://docs.litellm.ai/docs/providers) model string, or pick one in the dashboard. Examples:
@@ -134,8 +154,8 @@ The tests use a fake model and fake tools. They do not need an API key and they 
 
 The browser and file tools need Node.js, because they start through `mcp_servers.json`. If one of those tools fails to start, the dashboard will say so and the rest of the agent still runs.
 
-See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for later rounds (site helpers, video, phone, jobs, and funding).
+See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for later rounds (phone bridge, paid jobs, cash/crypto, and funding).
 
-Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase. The two Chrome screens use a persistent profile (sign in once, it stays). Voice input uses the browser's own speech-to-text and needs a microphone permission in Chrome. Free Pexels stock clips stay off until `PEXELS_API_KEY` is set.
+Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase. The two Chrome screens use a persistent profile (sign in once, it stays). Voice input uses the browser's own speech-to-text and needs a microphone permission in Chrome. Free Pexels stock clips stay off until `PEXELS_API_KEY` is set. Gmail drafts stay off until you add `data/gmail-client.json` and finish sign-in. GitHub Pages publishing stays off until `gh` or `GITHUB_TOKEN` is available. Live chat stays off until `LIVE_CHAT_TOKEN` is set. YouTube popular videos stay off until `YOUTUBE_API_KEY` is set. The GitHub Actions routine stays off until `ROUTINE_ENABLED` is set. Going live on camera also needs a stream URL you own (`CAMERA_STREAM_URL`) after you approve it.
 
 Money this agent helps you earn can count as income. If you receive disability or other benefits, talk to your benefits helper before the first payment lands.

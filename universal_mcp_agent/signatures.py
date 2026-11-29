@@ -22,6 +22,7 @@ class Signatures:
         self.signatures_dir = signatures_dir
         self.signatures_dir.mkdir(parents=True, exist_ok=True)
         self.font_path = font_path or BUNDLED_FONT
+        self.rewind = None
 
     def render_cursive(self, name: str, filename: str = "signature.png", size: int = 96) -> Path:
         name = (name or "").strip()
@@ -106,6 +107,8 @@ class Signatures:
         if dest.suffix.lower() != ".pdf":
             dest = dest.with_suffix(".pdf")
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if self.rewind is not None:
+            self.rewind.snapshot(dest, "stamp_signature")
         with dest.open("wb") as handle:
             writer.write(handle)
         how = f"cursive name '{name}'" if name and not image else f"image {image_path.name}"

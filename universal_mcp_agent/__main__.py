@@ -26,13 +26,28 @@ def _ensure_dashboard_token() -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Universal MCP Agent")
-    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "mcp"])
+    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "mcp", "service", "routine"])
     parser.add_argument("--host", default=HOST)
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     ensure_dirs()
+
+    if args.command == "routine":
+        from .routine import main as routine_main
+        raise SystemExit(routine_main([]))
+
+    if args.command == "service":
+        _ensure_dashboard_token()
+        print("Always-on service starting. The process will restart the dashboard if it crashes.", file=sys.stderr)
+        while True:
+            import subprocess, time
+            proc = subprocess.run(
+                [sys.executable, "-m", "uvicorn", "universal_mcp_agent.app:app", "--host", args.host, "--port", str(args.port)],
+            )
+            print(f"Dashboard exited with {proc.returncode}; restarting in 3 seconds.", file=sys.stderr)
+            time.sleep(3)
 
     if args.command == "mcp":
         from .runtime import build_runtime

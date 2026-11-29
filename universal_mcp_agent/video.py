@@ -21,6 +21,7 @@ class VideoMaker:
         self.workspace = workspace.resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.runner = runner or _run
+        self.rewind = None
 
     def available(self) -> bool:
         return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
@@ -142,6 +143,8 @@ class VideoMaker:
             shutil.rmtree(work, ignore_errors=True)
             return f"ERROR: ffmpeg concat failed: {(result.stderr or 'no output')[-800:]}"
         music_path = self.resolve(music) if music else None
+        if self.rewind is not None:
+            self.rewind.snapshot(dest, "compose_video")
         if music_path:
             if not music_path.is_file():
                 shutil.rmtree(work, ignore_errors=True)

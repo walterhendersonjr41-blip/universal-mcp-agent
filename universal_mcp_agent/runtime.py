@@ -39,6 +39,16 @@ from .signatures import Signatures
 from .vault import Vault
 from .sites import SiteHelpers
 from .video import VideoMaker
+from .gmail_drafts import GmailDrafts
+from .github_pages import GitHubPages
+from .watchlist import WatchList
+from .trends import Trends
+from .patents import PatentWatch
+from .rewind import RewindLog
+from .camera import Camera
+from .live_chat import LiveChat
+from .morning import MorningReport
+from .round_c_tools import RoundCTools
 
 
 @dataclass
@@ -59,6 +69,15 @@ class Runtime:
     printer: Printer
     browsers: BrowserHub
     video: VideoMaker
+    gmail: GmailDrafts
+    pages: GitHubPages
+    watchlist: WatchList
+    trends: Trends
+    patents: PatentWatch
+    rewind: RewindLog
+    camera: Camera
+    live_chat: LiveChat
+    morning: MorningReport
 
     async def close(self) -> None:
         if self.mcp_host is not None:
@@ -116,6 +135,20 @@ async def build_runtime(
     sites = SiteHelpers(browsers)
     video = VideoMaker(workspace)
     browser_tools = BrowserVideoTools(browsers, sites, video, workspace)
+    data_root = DATA_DIR if workspace == WORKSPACE_DIR else workspace.parent
+    rewind = RewindLog(data_root / "rewind")
+    pdfs.rewind = rewind
+    signatures.rewind = rewind
+    video.rewind = rewind
+    gmail = GmailDrafts(data_root)
+    pages = GitHubPages(workspace)
+    watchlist = WatchList(data_root / "watchlist.json")
+    trends = Trends()
+    patents = PatentWatch(data_root / "patents")
+    camera = Camera(workspace)
+    live_chat = LiveChat(data_root / "live-chat.jsonl")
+    morning = MorningReport(outbox, gate, action_log, watchlist)
+    c_tools = RoundCTools(gmail=gmail, pages=pages, watchlist=watchlist, trends=trends, patents=patents, rewind=rewind, camera=camera, live_chat=live_chat, morning=morning)
     features = FeatureTools(
 
         conversations=conversations,
@@ -130,13 +163,14 @@ async def build_runtime(
         workspace=workspace,
         primary_model=chosen_model,
         completer=second_completer or completer,
-        extras=[features, browser_tools],
+        extras=[features, browser_tools, c_tools],
     )
     host = mcp_host
     if host is None and start_mcp:
         host = McpHost()
         await host.start()
     router = ToolRouter(builtin, host)
+    c_tools.router = router
     agent = Agent(
         router=router,
         gate=gate,
@@ -163,4 +197,13 @@ async def build_runtime(
         printer=printer,
         browsers=browsers,
         video=video,
+        gmail=gmail,
+        pages=pages,
+        watchlist=watchlist,
+        trends=trends,
+        patents=patents,
+        rewind=rewind,
+        camera=camera,
+        live_chat=live_chat,
+        morning=morning,
     )

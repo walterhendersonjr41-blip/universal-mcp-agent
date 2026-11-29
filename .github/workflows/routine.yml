@@ -1,0 +1,81 @@
+# Free daily wake-up for the agent. Harmless until you set repository secrets.
+#
+# This workflow does not use secrets in an `if:` condition (GitHub does not
+# reliably expose secrets there). The first step reads ROUTINE_ENABLED and
+# skips the rest when it is not set to true / 1 / yes / on.
+#
+# Two UTC crons cover 8:00 AM America/New_York through daylight-saving changes:
+#   13:00 UTC = 8 AM EST (winter)
+#   12:00 UTC = 8 AM EDT (summer)
+# The Python routine also checks the Eastern hour on schedule events, so the
+# off-season cron exits 0 without doing work.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   ROUTINE_ENABLED         required to run anything (set to true)
+#   ROUTINE_WEBHOOK_URL     optional: POST to a running agent /api/routine
+#   ROUTINE_WEBHOOK_TOKEN   optional: bearer token (or reuse DASHBOARD_TOKEN)
+#   DASHBOARD_TOKEN         optional, used if the webhook token is omitted
+#   GEMINI_API_KEY          optional, only if the job runs local tools that need a model
+#   YOUTUBE_API_KEY         optional, unlocks YouTube popular videos in trend reports
+#
+# You can also run it by hand from the Actions tab (workflow_dispatch).
+
+name: Daily routine
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task to run (auto, morning, watch, trends, all)"
+        required: false
+        default: "auto"
+
+jobs:
+  routine:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check whether the routine is enabled
+        id: gate
+        env:
+          ROUTINE_ENABLED: ${{ secrets.ROUTINE_ENABLED }}
+        run: |
+          value="$(printf '%s' "$ROUTINE_ENABLED" | tr 'A-Z' 'a-z')"
+          case "$value" in
+            1|true|yes|on)
+              echo "run=yes" >> "$GITHUB_OUTPUT"
+              echo "Routine is enabled."
+              ;;
+            *)
+              echo "run=no" >> "$GITHUB_OUTPUT"
+              echo "Routine is off. Set the ROUTINE_ENABLED repository secret to true to enable it. Nothing was run."
+              ;;
+          esac
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'yes'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.gate.outputs.run == 'yes'
+        run: pip install -r requirements.txt
+
+      - name: Run routine
+        if: steps.gate.outputs.run == 'yes'
+        env:
+          ROUTINE_ENABLED: ${{ secrets.ROUTINE_ENABLED }}
+          ROUTINE_WEBHOOK_URL: ${{ secrets.ROUTINE_WEBHOOK_URL }}
+          ROUTINE_WEBHOOK_TOKEN: ${{ secrets.ROUTINE_WEBHOOK_TOKEN }}
+          DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TZ: America/New_York
+        run: python -m universal_mcp_agent.routine "${{ github.event.inputs.task || 'auto' }}"

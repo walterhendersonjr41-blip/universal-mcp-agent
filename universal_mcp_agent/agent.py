@@ -62,11 +62,38 @@ class ToolRouter:
         return False
 
     async def call(self, name: str, arguments: dict[str, Any] | None) -> str:
+        result = await self._call_once(name, arguments)
+        if isinstance(result, str) and result.startswith("ERROR"):
+            repaired = await self.repair(name, result)
+            if repaired:
+                retry = await self._call_once(name, arguments)
+                if not retry.startswith("ERROR"):
+                    return f"(retried after self-repair: {repaired}) {retry}"
+                return f"{retry} (self-repair was tried: {repaired})"
+        return result
+
+    async def _call_once(self, name: str, arguments: dict[str, Any] | None) -> str:
         if name in self.builtin.tool_names():
             return await self.builtin.call(name, arguments)
         if self.mcp is not None:
             return await self.mcp.call(name, arguments)
         return f"ERROR: unknown tool {name}"
+
+    async def repair(self, name: str, error: str) -> str | None:
+        """Restart a failed MCP server or the whole MCP host. Returns what was tried, or None."""
+        mcp = self.mcp
+        if mcp is None:
+            return None
+        restart = getattr(mcp, "restart", None)
+        if restart is None:
+            return None
+        # Only repair MCP-owned tools, or when a listed server failed to start.
+        names = mcp.tool_names() if hasattr(mcp, "tool_names") else set()
+        failed = getattr(mcp, "failed", {}) or {}
+        if name not in names and not failed:
+            return None
+        result = await restart()
+        return result
 
 
 class Agent:

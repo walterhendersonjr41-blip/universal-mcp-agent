@@ -13,3 +13,6 @@ reportlab>=4.0
 cryptography>=43
 pillow>=10
 playwright>=1.49
+google-auth>=2.35
+google-auth-oauthlib>=1.2
+google-api-python-client>=2.150

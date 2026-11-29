@@ -18,9 +18,14 @@ class PdfTools:
         self.workspace = workspace.resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.printer = printer or Printer()
+        self.rewind = None
 
     def resolve(self, path: str) -> Path:
         return resolve_under(self.workspace, path)
+
+    def _snap(self, path: Path, action: str) -> None:
+        if self.rewind is not None:
+            self.rewind.snapshot(path, action)
 
     def read(self, path: str) -> str:
         file_path = self.resolve(path)
@@ -60,6 +65,7 @@ class PdfTools:
             c.drawString(72, y, line[:110])
             y -= 16
         c.save()
+        self._snap(dest, "pdf_create")
         dest.write_bytes(buffer.getvalue())
         return f"Created PDF {dest.name} ({dest.stat().st_size} bytes) in the workspace."
 
@@ -76,6 +82,7 @@ class PdfTools:
         if dest.suffix.lower() != ".pdf":
             dest = dest.with_suffix(".pdf")
         dest.parent.mkdir(parents=True, exist_ok=True)
+        self._snap(dest, "pdf_merge")
         with dest.open("wb") as handle:
             writer.write(handle)
         return f"Merged {', '.join(used)} into {dest.name} ({len(writer.pages)} pages)."
@@ -96,6 +103,7 @@ class PdfTools:
         if dest.suffix.lower() != ".pdf":
             dest = dest.with_suffix(".pdf")
         dest.parent.mkdir(parents=True, exist_ok=True)
+        self._snap(dest, "pdf_split")
         with dest.open("wb") as handle:
             writer.write(handle)
         return f"Wrote pages {pages} of {source.name} to {dest.name} ({len(indexes)} page(s))."
@@ -116,6 +124,7 @@ class PdfTools:
         if dest.suffix.lower() != ".pdf":
             dest = dest.with_suffix(".pdf")
         dest.parent.mkdir(parents=True, exist_ok=True)
+        self._snap(dest, "pdf_fill")
         with dest.open("wb") as handle:
             writer.write(handle)
         message = f"Filled form into {dest.name}."

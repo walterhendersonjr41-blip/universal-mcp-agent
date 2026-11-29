@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live chat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    #log { border: 1px solid #ccc; min-height: 16rem; padding: 0.75rem; white-space: pre-wrap; }
+    form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    input[type=text] { flex: 1; padding: 0.4rem; }
+    .muted { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Live chat</h1>
+  <p class="muted" id="hint">This page stays quiet until a live-chat token is set on the agent and provided in the address bar as ?token=...</p>
+  <div id="log"></div>
+  <form id="form">
+    <input id="author" type="text" placeholder="Your name" maxlength="40" />
+    <input id="text" type="text" placeholder="Message" maxlength="4000" required />
+    <button type="submit">Send</button>
+  </form>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token") || "";
+    const log = document.getElementById("log");
+    const hint = document.getElementById("hint");
+
+    async function load() {
+      const res = await fetch("/api/live/messages?token=" + encodeURIComponent(token));
+      if (res.status === 404) {
+        hint.textContent = "Live chat is off on this agent until LIVE_CHAT_TOKEN is set.";
+        return;
+      }
+      if (res.status === 401) {
+        hint.textContent = "Add ?token=... to the address bar with the live chat token.";
+        return;
+      }
+      const data = await res.json();
+      hint.textContent = "Connected.";
+      log.textContent = (data.messages || []).map((row) => row.ts + " · " + row.author + ": " + row.text).join("\n") || "No messages yet.";
+    }
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = document.getElementById("text").value;
+      const author = document.getElementById("author").value || "guest";
+      const res = await fetch("/api/live/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, author, token }),
+      });
+      if (res.ok) {
+        document.getElementById("text").value = "";
+        await load();
+      } else {
+        hint.textContent = "Could not send that message (" + res.status + ").";
+      }
+    });
+
+    load();
+    setInterval(load, 4000);
+  </script>
+</body>
+</html>

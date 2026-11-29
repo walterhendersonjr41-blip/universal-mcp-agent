@@ -1,0 +1,19 @@
+[Unit]
+Description=Universal MCP Agent (always-on dashboard and worker API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/universal-mcp-agent
+EnvironmentFile=-/opt/universal-mcp-agent/.env
+ExecStart=/opt/universal-mcp-agent/.venv/bin/python -m universal_mcp_agent serve
+Restart=always
+RestartSec=3
+
+# The CLI also has `python -m universal_mcp_agent service`, which restarts
+# the dashboard itself if it crashes. Prefer this systemd unit when the
+# computer already uses systemd (a home Linux box or a VPS).
+
+[Install]
+WantedBy=multi-user.target

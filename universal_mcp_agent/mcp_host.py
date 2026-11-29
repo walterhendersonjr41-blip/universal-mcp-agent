@@ -157,3 +157,15 @@ class McpHost:
         original = self._original[name]
         result = await client.call_tool(original, arguments or {})
         return _result_to_text(result)
+
+    async def restart(self) -> str:
+        """Close and start every configured MCP server again."""
+        await self.close()
+        self.failed.clear()
+        await self.start()
+        failed = ", ".join(f"{name}: {err}" for name, err in self.failed.items())
+        running = ", ".join(self._clients) or "none"
+        message = f"Restarted MCP servers. Running: {running}."
+        if failed:
+            message += f" Failed: {failed}."
+        return message

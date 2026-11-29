@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import json
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -146,6 +148,10 @@ async def api_status(_: str = Depends(require_dashboard), rt: Runtime = Depends(
         "notices": rt.notifier.status(),
         "vault": rt.vault.status(),
         "drives": rt.drives.list_drives(),
+        "gmail": rt.gmail.status(),
+        "pages": rt.pages.status(),
+        "watchlist": len(rt.watchlist.list_items()),
+        "live_chat": rt.live_chat.status(),
     }
 
 
@@ -297,6 +303,76 @@ async def api_printers(_: str = Depends(require_dashboard), rt: Runtime = Depend
 @app.get("/api/browsers")
 async def api_browsers(_: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
     return {"browsers": rt.browsers.status()}
+
+
+@app.post("/api/routine")
+async def api_routine(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    rt: Runtime = Depends(get_runtime),
+) -> dict:
+    expected = os.getenv("ROUTINE_WEBHOOK_TOKEN", "").strip() or dashboard_token()
+    token = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+    if not expected or token != expected:
+        raise HTTPException(401, "routine token required")
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    task = (body or {}).get("task") or "morning"
+    notes = []
+    if task in {"auto", "watch", "all"}:
+        notes.append(rt.watchlist.check_all())
+    if task in {"auto", "morning", "all"}:
+        notes.append(rt.morning.write_to_outbox())
+    if task in {"auto", "trends", "all"}:
+        notes.append(rt.trends.daily())
+    return {"ok": True, "task": task, "report": "\n\n".join(notes)}
+
+
+@app.get("/live", response_class=HTMLResponse)
+async def live_page() -> HTMLResponse:
+    page = STATIC_DIR / "live.html"
+    if not page.is_file():
+        return HTMLResponse("Live chat page is missing.", status_code=404)
+    return HTMLResponse(page.read_text(encoding="utf-8"))
+
+
+class LiveMessageBody(BaseModel):
+    text: str = Field(min_length=1)
+    author: str = "guest"
+    token: str = ""
+
+
+def _live_token_ok(request: Request, token: str | None) -> bool:
+    rt = get_runtime()
+    expected = rt.live_chat.token
+    if not expected:
+        return False
+    provided = token or request.query_params.get("token") or request.cookies.get("live_chat_token") or _bearer(request.headers.get("authorization"))
+    return provided == expected
+
+
+@app.get("/api/live/messages")
+async def live_messages(request: Request, token: str | None = Query(default=None), rt: Runtime = Depends(get_runtime)) -> dict:
+    if not rt.live_chat.enabled():
+        raise HTTPException(404, "live chat is off")
+    if not _live_token_ok(request, token):
+        raise HTTPException(401, "live chat token required")
+    return {"messages": rt.live_chat.messages()}
+
+
+@app.post("/api/live/messages")
+async def live_post(body: LiveMessageBody, request: Request, rt: Runtime = Depends(get_runtime)) -> dict:
+    if not rt.live_chat.enabled():
+        raise HTTPException(404, "live chat is off")
+    if not _live_token_ok(request, body.token):
+        raise HTTPException(401, "live chat token required")
+    row = rt.live_chat.add(body.author, body.text)
+    return row
 
 
 @app.get("/health")

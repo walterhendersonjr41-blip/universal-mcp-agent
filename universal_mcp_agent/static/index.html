@@ -130,6 +130,7 @@
         </label>
         <button id="browserBtn" type="button">Take over browser</button>
         <span id="status" class="muted"></span>
+        <a id="liveLink" href="/live" style="display:none">Open live chat</a>
       </div>
     </header>
     <main>
@@ -202,9 +203,12 @@
       const failed = Object.keys(status.mcp_failed || {});
       const notice = status.notices && status.notices.enabled ? "Email notices on." : "Email notices off.";
       const vault = status.vault && status.vault.unlocked ? "Vault unlocked." : "Vault locked.";
+      const gmail = status.gmail && status.gmail.connected ? "Gmail connected." : "Gmail drafts off.";
+      const chat = status.live_chat && status.live_chat.enabled ? "Live chat on." : "Live chat off.";
       $("status").textContent = (failed.length
         ? status.tools + " tools. Some MCP servers failed to start. "
-        : status.tools + " tools ready. ") + notice + " " + vault;
+        : status.tools + " tools ready. ") + notice + " " + vault + " " + gmail + " " + chat;
+      if (status.live_chat && status.live_chat.enabled) { $("liveLink").style.display = "inline"; }
       const select = $("model");
       select.innerHTML = "";
       (status.models || []).forEach((name) => {

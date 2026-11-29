@@ -1,5 +1,20 @@
 # Changelog
 
+## Round C — 2026-11-29
+
+- Gmail drafts through the official Gmail API (OAuth). Off until `data/gmail-client.json` is saved and `gmail_connect` is finished. Drafts are created, not sent.
+- GitHub Pages publishing for a workspace folder, via `gh pages deploy`. Waits for approval. Off until `gh` or `GITHUB_TOKEN` is available.
+- Low-data watch list using ETag / If-None-Match and a short Range GET, not full-page scrapes.
+- Trend spotting from the public Google Trends RSS feed. YouTube most-popular stays off until `YOUTUBE_API_KEY` is set.
+- Patent search through the free USPTO publications API, with a Google Patents fallback. Results are stored only in the private data folder.
+- Undo/rewind snapshots before the agent overwrites a file (PDFs, signatures, and videos), with `rewind_undo` to restore.
+- Self-repair: if an MCP tool returns an error, the agent restarts the MCP host once and retries.
+- Night-shift morning report written to the outbox from real approvals, outbox items, action-log events, and the watch list.
+- Always-on background run: `python -m universal_mcp_agent service`, plus a sample systemd unit in `deploy/`.
+- Camera record and `camera_go_live` (livestream waits for approval and needs `CAMERA_STREAM_URL`).
+- Visitor live chat at `/live`, off until `LIVE_CHAT_TOKEN` is set.
+- Free GitHub Actions schedule in `.github/workflows/routine.yml`. It no-ops until the `ROUTINE_ENABLED` repository secret is set to true. Two UTC crons cover 8 AM America/New_York through daylight saving time.
+
 ## Round B — 2026-11-29
 
 - Two persistent Chrome screens (a and b) with tabs, a saved profile for sign-ins, and unpacked extension install.

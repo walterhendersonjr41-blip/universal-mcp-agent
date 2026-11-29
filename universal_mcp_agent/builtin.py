@@ -78,18 +78,26 @@ class BuiltinTools:
         primary_model: str = DEFAULT_MODEL,
         second_model: str | None = None,
         completer: Callable[..., Awaitable[Any]] | None = None,
+        extras: list | None = None,
     ) -> None:
         self.outbox = outbox
         self.workspace = (workspace or WORKSPACE_DIR).resolve()
         self.primary_model = primary_model
         self.second_model = second_model if second_model is not None else SECOND_OPINION_MODEL
         self.completer = completer or acompletion
+        self.extras = list(extras or [])
 
     def openai_tools(self) -> list[dict[str, Any]]:
-        return list(BUILTIN_SPECS)
+        tools = list(BUILTIN_SPECS)
+        for extra in self.extras:
+            tools.extend(extra.openai_tools())
+        return tools
 
     def tool_names(self) -> set[str]:
-        return {spec["function"]["name"] for spec in BUILTIN_SPECS}
+        names = {spec["function"]["name"] for spec in BUILTIN_SPECS}
+        for extra in self.extras:
+            names |= extra.tool_names()
+        return names
 
     def is_browser_tool(self, name: str) -> bool:
         return False
@@ -118,6 +126,9 @@ class BuiltinTools:
                 arguments.get("question", ""),
                 arguments.get("context", ""),
             )
+        for extra in self.extras:
+            if name in extra.tool_names():
+                return await extra.call(name, arguments)
         return f"ERROR: unknown built-in tool {name}"
 
     def _pick_second_model(self) -> str:

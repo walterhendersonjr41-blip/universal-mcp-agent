@@ -143,6 +143,9 @@ async def api_status(_: str = Depends(require_dashboard), rt: Runtime = Depends(
         "mcp_failed": failed,
         "controllers": rt.auth.status(),
         "outbox": len(rt.outbox.list_items()),
+        "notices": rt.notifier.status(),
+        "vault": rt.vault.status(),
+        "drives": rt.drives.list_drives(),
     }
 
 
@@ -250,6 +253,45 @@ async def api_outbox_file(
     except (FileNotFoundError, ValueError):
         raise HTTPException(404, "file not found") from None
     return FileResponse(path, filename=path.name)
+
+
+@app.get("/api/conversations")
+async def api_conversations(_: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
+    return {"conversations": rt.conversations.store.list_all()}
+
+
+@app.get("/api/conversations/{conv_id}")
+async def api_conversation(conv_id: str, _: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
+    try:
+        return {"id": conv_id, "log": rt.conversations.store.read(conv_id), "text": rt.conversations.format(conv_id)}
+    except FileNotFoundError:
+        raise HTTPException(404, "unknown conversation") from None
+
+
+class UnlockBody(BaseModel):
+    passphrase: str = Field(min_length=1)
+
+
+@app.post("/api/vault/unlock")
+async def api_vault_unlock(
+    body: UnlockBody,
+    _: str = Depends(require_dashboard),
+    rt: Runtime = Depends(get_runtime),
+) -> dict:
+    message = rt.vault.unlock(body.passphrase)
+    if message.startswith("ERROR"):
+        raise HTTPException(400, message)
+    return {"ok": True, "vault": rt.vault.status()}
+
+
+@app.get("/api/drives")
+async def api_drives(_: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
+    return {"drives": rt.drives.list_drives()}
+
+
+@app.get("/api/printers")
+async def api_printers(_: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
+    return {"printers": rt.printer.list_printers()}
 
 
 @app.get("/health")

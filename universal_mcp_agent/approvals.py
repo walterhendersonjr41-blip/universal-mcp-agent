@@ -55,12 +55,13 @@ class Approval:
 
 
 class ApprovalGate:
-    def __init__(self, policy_path: Path, store_path: Path) -> None:
+    def __init__(self, policy_path: Path, store_path: Path, on_create=None) -> None:
         self.policy_path = policy_path
         self.store_path = store_path
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
         self.rules = load_policy(policy_path)
         self._items: dict[str, Approval] = {}
+        self.on_create = on_create
         self._load()
 
     def _load(self) -> None:
@@ -105,6 +106,12 @@ class ApprovalGate:
         )
         self._items[item.id] = item
         self._save()
+        if self.on_create is not None:
+            try:
+                self.on_create(item)
+            except Exception:
+                # A failed notice must not block the approval itself.
+                pass
         return item
 
     def get(self, approval_id: str) -> Approval | None:

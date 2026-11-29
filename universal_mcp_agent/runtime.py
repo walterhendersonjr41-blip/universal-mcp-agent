@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from .action_log import ActionLog
 from .agent import Agent, ToolRouter
@@ -12,16 +13,27 @@ from .builtin import BuiltinTools
 from .config import (
     ACTION_LOG_PATH,
     APPROVALS_PATH,
+    CONVERSATIONS_DIR,
     DEFAULT_MODEL,
     OUTBOX_DIR,
     POLICY_PATH,
+    SIGNATURES_DIR,
+    VAULT_PATH,
     WORKSPACE_DIR,
     ensure_dirs,
 )
+from .conversations import ConversationStore, MultiAI
 from .events import EventBus
+from .feature_tools import FeatureTools
+from .flashdrive import FlashDrives
 from .mcp_host import McpHost
 from .mcp_server import build_mcp_server
+from .notices import Notifier, SmtpConfig
 from .outbox import Outbox
+from .pdfs import PdfTools
+from .printing import Printer
+from .signatures import Signatures
+from .vault import Vault
 
 
 @dataclass
@@ -33,6 +45,13 @@ class Runtime:
     action_log: ActionLog
     mcp_host: McpHost | None
     mcp_server: object
+    notifier: Notifier
+    vault: Vault
+    conversations: MultiAI
+    pdfs: PdfTools
+    signatures: Signatures
+    drives: FlashDrives
+    printer: Printer
 
     async def close(self) -> None:
         if self.mcp_host is not None:
@@ -50,19 +69,52 @@ async def build_runtime(
     auth: AuthStore | None = None,
     gate: ApprovalGate | None = None,
     action_log: ActionLog | None = None,
+    notifier: Notifier | None = None,
+    vault: Vault | None = None,
+    workspace: Path | None = None,
+    printer: Printer | None = None,
+    drives: FlashDrives | None = None,
 ) -> Runtime:
     ensure_dirs()
-    outbox = outbox or Outbox(OUTBOX_DIR)
+    workspace = (workspace or WORKSPACE_DIR).resolve()
+    notifier = notifier or Notifier(SmtpConfig.from_env())
+    if outbox is None:
+        outbox = Outbox(OUTBOX_DIR, on_deliver=notifier.notify_outbox)
+    elif outbox.on_deliver is None:
+        outbox.on_deliver = notifier.notify_outbox
     events = EventBus()
     action_log = action_log or ActionLog(ACTION_LOG_PATH)
     auth = auth or AuthStore()
-    gate = gate or ApprovalGate(POLICY_PATH, APPROVALS_PATH)
+    if gate is None:
+        gate = ApprovalGate(POLICY_PATH, APPROVALS_PATH, on_create=notifier.notify_approval)
+    elif getattr(gate, "on_create", None) is None:
+        gate.on_create = notifier.notify_approval
     chosen_model = model or DEFAULT_MODEL
+    vault = vault or Vault(VAULT_PATH)
+    vault.try_env_unlock()
+    conv_dir = CONVERSATIONS_DIR if workspace == WORKSPACE_DIR else (workspace.parent / "conversations")
+    conversations = MultiAI(ConversationStore(conv_dir), completer=second_completer or completer)
+    printer = printer or Printer()
+    pdfs = PdfTools(workspace, printer=printer)
+    signatures = Signatures(
+        workspace,
+        SIGNATURES_DIR if workspace == WORKSPACE_DIR else workspace.parent / "signatures",
+    )
+    drives = drives or FlashDrives()
+    features = FeatureTools(
+        conversations=conversations,
+        vault=vault,
+        pdfs=pdfs,
+        signatures=signatures,
+        drives=drives,
+        printer=printer,
+    )
     builtin = BuiltinTools(
         outbox,
-        workspace=WORKSPACE_DIR,
+        workspace=workspace,
         primary_model=chosen_model,
         completer=second_completer or completer,
+        extras=[features],
     )
     host = mcp_host
     if host is None and start_mcp:
@@ -86,4 +138,11 @@ async def build_runtime(
         action_log=action_log,
         mcp_host=host,
         mcp_server=mcp_server,
+        notifier=notifier,
+        vault=vault,
+        conversations=conversations,
+        pdfs=pdfs,
+        signatures=signatures,
+        drives=drives,
+        printer=printer,
     )

@@ -266,9 +266,12 @@ class Agent:
         except Exception as exc:  # noqa: BLE001 — tell the model the truth
             result = f"ERROR: {type(exc).__name__}: {exc}"
         job.messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
+        logged = result
+        if call["name"] in {"vault_get", "vault_store", "vault_unlock"}:
+            logged = "[REDACTED vault secret]"
         self._emit(
             "tool_result",
-            result,
+            logged,
             job_id=job.id,
             tool=call["name"],
         )

@@ -18,6 +18,12 @@ This is the first working core. Later features are listed in [ROADMAP.md](ROADMA
 - A truth rule: it only reports what it actually did, and it says when something failed
 - It tries to understand typos. If something is really unclear, it asks one short question
 - A second-opinion tool that asks a second model
+- Multi-AI conversations with a real log of each model's words
+- Optional email notices (SMTP) when something lands in the outbox or needs approval
+- An encrypted password vault (Fernet, master passphrase)
+- PDF read, fill, create, merge, split, and print through CUPS
+- Cursive or uploaded e-signatures stamped on a PDF only after you approve
+- Flash drive read and write for mounted USB drives
 
 ## One-time setup (GitHub Codespaces)
 
@@ -27,6 +33,7 @@ This is the first working core. Later features are listed in [ROADMAP.md](ROADMA
    - `GEMINI_API_KEY` — the key you just created
    - `DASHBOARD_TOKEN` — any long random password you invent, used to open the dashboard
    - `WORKER_API_KEYS` — optional. One or two long random keys, separated by a comma, for other AIs
+   - Optional later: `SMTP_HOST`, `SMTP_FROM`, and `NOTICE_EMAIL` for email notices; `VAULT_PASSPHRASE` to unlock the vault at startup
 4. Restart the Codespace so the secrets show up, then run this one command:
 
 ```bash
@@ -123,6 +130,8 @@ The tests use a fake model and fake tools. They do not need an API key and they 
 
 The browser and file tools need Node.js, because they start through `mcp_servers.json`. If one of those tools fails to start, the dashboard will say so and the rest of the agent still runs.
 
-Paid jobs, phone calls, cameras, cursive signatures, flash drives, and funding searches are planned, not built yet. See [ROADMAP.md](ROADMAP.md).
+See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for later rounds (site helpers, video, phone, jobs, and funding).
+
+Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase.
 
 Money this agent helps you earn can count as income. If you receive disability or other benefits, talk to your benefits helper before the first payment lands.

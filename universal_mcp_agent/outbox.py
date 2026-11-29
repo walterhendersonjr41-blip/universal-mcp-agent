@@ -12,9 +12,10 @@ SAFE_NAME = re.compile(r"^[A-Za-z0-9._-][A-Za-z0-9._ -]{0,120}$")
 
 
 class Outbox:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, on_deliver=None) -> None:
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
+        self.on_deliver = on_deliver
 
     def _safe(self, name: str) -> Path:
         name = Path(name).name
@@ -28,7 +29,7 @@ class Outbox:
     def deliver_text(self, filename: str, content: str) -> dict:
         path = self._safe(filename)
         path.write_text(content, encoding="utf-8")
-        return self._meta(path)
+        return self._delivered(path)
 
     def deliver_file(self, source: Path, filename: str | None = None) -> dict:
         source = source.resolve()
@@ -37,7 +38,7 @@ class Outbox:
         if not source.is_file():
             raise FileNotFoundError(str(source))
         shutil.copy2(source, dest)
-        return self._meta(dest)
+        return self._delivered(dest)
 
     def list_items(self) -> list[dict]:
         items = []
@@ -53,6 +54,16 @@ class Outbox:
         if not path.is_file():
             raise FileNotFoundError(filename)
         return path
+
+    def _delivered(self, path: Path) -> dict:
+        meta = self._meta(path)
+        if self.on_deliver is not None:
+            try:
+                self.on_deliver(meta)
+            except Exception:
+                # A failed notice must not block the outbox delivery itself.
+                pass
+        return meta
 
     def _meta(self, path: Path) -> dict:
         stat = path.stat()

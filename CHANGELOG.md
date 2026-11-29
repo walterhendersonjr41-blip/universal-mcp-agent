@@ -1,5 +1,13 @@
 # Changelog
 
+## Round D — 2026-11-29
+
+- Paid/tech job finder using the public Arbeitnow and Remotive APIs. Listings are saved, and applications are drafted to the outbox (not sent). `accept_job` waits for approval.
+- An SSDI / disability-income notice is shown on the dashboard and included in job search, draft, and accept results.
+- Phone calls and texts go out through the owner's own phone with a free bridge (HTTP webhook or KDE Connect). Pairing steps are in `docs/PHONE_BRIDGE.md`. Twilio is an optional paid backup and stays off by default. Every call or text still waits for approval.
+- Kraken cash/crypto tracking through the official REST API. Read-only by default once keys are set. Trades also need `KRAKEN_ALLOW_TRADES=true` and approval.
+- Grant and funding search on the free Grants.gov API, with application drafts written to the outbox (not submitted).
+
 ## Round C — 2026-11-29
 
 - Gmail drafts through the official Gmail API (OAuth). Off until `data/gmail-client.json` is saved and `gmail_connect` is finished. Drafts are created, not sent.

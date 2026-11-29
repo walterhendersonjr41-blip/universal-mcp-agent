@@ -104,6 +104,14 @@
     #login p { color: var(--muted); }
     #app { display: none; }
     #app.ready { display: block; }
+    #ssdiBanner {
+      margin: 0 14px 0;
+      padding: 10px 12px;
+      background: #2a2416;
+      border: 1px solid #7a6230;
+      color: var(--warn);
+      border-radius: 0 0 8px 8px;
+    }
     @media (max-width: 900px) {
       main { grid-template-columns: 1fr; }
       .chat { grid-row: auto; }
@@ -133,6 +141,7 @@
         <a id="liveLink" href="/live" style="display:none">Open live chat</a>
       </div>
     </header>
+    <p id="ssdiBanner">Money this agent helps you earn can count as income. If you receive SSDI or other disability benefits, talk to your benefits helper before you accept a paid job or the first payment lands.</p>
     <main>
       <section class="chat">
         <h2>Chat</h2>

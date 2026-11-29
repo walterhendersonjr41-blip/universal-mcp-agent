@@ -152,6 +152,12 @@ async def api_status(_: str = Depends(require_dashboard), rt: Runtime = Depends(
         "pages": rt.pages.status(),
         "watchlist": len(rt.watchlist.list_items()),
         "live_chat": rt.live_chat.status(),
+        "phone": rt.phone.status(),
+        "kraken": rt.kraken.status(),
+        "jobs_saved": len(rt.jobs.list_items()),
+        "ssdi_notice": ("Money this agent helps you earn can count as income. "
+            "If you receive SSDI or other disability benefits, talk to your benefits helper "
+            "before you accept a paid job or the first payment lands."),
     }
 
 

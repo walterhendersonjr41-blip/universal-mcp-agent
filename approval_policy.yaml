@@ -33,3 +33,7 @@ require_approval:
   - id: accept_paid_job
     description: Accept or start a paid job
     tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(accept_job|take_job|apply_job|start_paid_job)(?:[^A-Za-z0-9]|$)"
+
+  - id: place_call
+    description: Place a phone call from the owner's phone
+    tool_name_regex: "(?i)(?:^|[^A-Za-z0-9])(place_call|make_call|start_call)(?:[^A-Za-z0-9]|$)"

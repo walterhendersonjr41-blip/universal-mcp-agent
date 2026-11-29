@@ -49,6 +49,11 @@ from .camera import Camera
 from .live_chat import LiveChat
 from .morning import MorningReport
 from .round_c_tools import RoundCTools
+from .jobs import JobBoard
+from .phone_bridge import PhoneBridge
+from .kraken_api import KrakenClient
+from .grants import GrantFinder
+from .round_d_tools import RoundDTools
 
 
 @dataclass
@@ -78,6 +83,10 @@ class Runtime:
     camera: Camera
     live_chat: LiveChat
     morning: MorningReport
+    jobs: JobBoard
+    phone: PhoneBridge
+    kraken: KrakenClient
+    grants: GrantFinder
 
     async def close(self) -> None:
         if self.mcp_host is not None:
@@ -149,6 +158,11 @@ async def build_runtime(
     live_chat = LiveChat(data_root / "live-chat.jsonl")
     morning = MorningReport(outbox, gate, action_log, watchlist)
     c_tools = RoundCTools(gmail=gmail, pages=pages, watchlist=watchlist, trends=trends, patents=patents, rewind=rewind, camera=camera, live_chat=live_chat, morning=morning)
+    jobs = JobBoard(data_root / "jobs.json")
+    phone = PhoneBridge()
+    kraken = KrakenClient()
+    grants = GrantFinder(data_root / "grants.json")
+    d_tools = RoundDTools(jobs=jobs, phone=phone, kraken=kraken, grants=grants, outbox=outbox)
     features = FeatureTools(
 
         conversations=conversations,
@@ -163,7 +177,7 @@ async def build_runtime(
         workspace=workspace,
         primary_model=chosen_model,
         completer=second_completer or completer,
-        extras=[features, browser_tools, c_tools],
+        extras=[features, browser_tools, c_tools, d_tools],
     )
     host = mcp_host
     if host is None and start_mcp:
@@ -206,4 +220,8 @@ async def build_runtime(
         camera=camera,
         live_chat=live_chat,
         morning=morning,
+        jobs=jobs,
+        phone=phone,
+        kraken=kraken,
+        grants=grants,
     )

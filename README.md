@@ -35,6 +35,10 @@ See [CHANGELOG.md](CHANGELOG.md) for what has been built, and [ROADMAP.md](ROADM
 - Undo/rewind for files the agent overwrites, and self-repair that restarts a failed MCP tool once
 - A morning report, an always-on service mode, and a free GitHub Actions daily wake-up
 - Camera record, livestream after approval, and a visitor live chat (off until a token is set)
+- A paid/tech job finder that drafts applications (accepting a job waits for approval), with an SSDI notice on the dashboard
+- Calls and texts through your own phone via a free bridge app (Twilio is optional and off)
+- Kraken cash/crypto tracking (read-only by default; trades wait for approval)
+- Grant and funding search on Grants.gov, with application drafts written to the outbox
 
 ## One-time setup (GitHub Codespaces)
 
@@ -154,8 +158,8 @@ The tests use a fake model and fake tools. They do not need an API key and they 
 
 The browser and file tools need Node.js, because they start through `mcp_servers.json`. If one of those tools fails to start, the dashboard will say so and the rest of the agent still runs.
 
-See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for later rounds (phone bridge, paid jobs, cash/crypto, and funding).
+See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for anything still later.
 
-Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase. The two Chrome screens use a persistent profile (sign in once, it stays). Voice input uses the browser's own speech-to-text and needs a microphone permission in Chrome. Free Pexels stock clips stay off until `PEXELS_API_KEY` is set. Gmail drafts stay off until you add `data/gmail-client.json` and finish sign-in. GitHub Pages publishing stays off until `gh` or `GITHUB_TOKEN` is available. Live chat stays off until `LIVE_CHAT_TOKEN` is set. YouTube popular videos stay off until `YOUTUBE_API_KEY` is set. The GitHub Actions routine stays off until `ROUTINE_ENABLED` is set. Going live on camera also needs a stream URL you own (`CAMERA_STREAM_URL`) after you approve it.
+Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase. The two Chrome screens use a persistent profile (sign in once, it stays). Voice input uses the browser's own speech-to-text and needs a microphone permission in Chrome. Free Pexels stock clips stay off until `PEXELS_API_KEY` is set. Gmail drafts stay off until you add `data/gmail-client.json` and finish sign-in. GitHub Pages publishing stays off until `gh` or `GITHUB_TOKEN` is available. Live chat stays off until `LIVE_CHAT_TOKEN` is set. YouTube popular videos stay off until `YOUTUBE_API_KEY` is set. The GitHub Actions routine stays off until `ROUTINE_ENABLED` is set. Going live on camera also needs a stream URL you own (`CAMERA_STREAM_URL`) after you approve it. The phone bridge stays off until you pair a phone (see [docs/PHONE_BRIDGE.md](docs/PHONE_BRIDGE.md)). Kraken tracking stays off until API keys are set, and trades also need `KRAKEN_ALLOW_TRADES=true`.
 
 Money this agent helps you earn can count as income. If you receive disability or other benefits, talk to your benefits helper before the first payment lands.

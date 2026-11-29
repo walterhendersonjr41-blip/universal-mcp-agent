@@ -5,14 +5,14 @@ Features already shipped are listed in [CHANGELOG.md](CHANGELOG.md). This file i
 ## Next rounds
 
 - **Cursive signature.** Done in Round A. Saved cursive or uploaded images can be stamped on a PDF after approval.
-- **Paid jobs, switched on.** Find and do paid tech work (build apps, fix websites, set up tools) and keep the steps simple. Accepting a job or taking payment still needs approval. Any pay may count as income and can affect disability benefits, so the owner should tell their benefits helper before the first payment.
+- **Paid jobs, switched on.** Done in Round D: public job search, auto-drafted applications, `accept_job` after approval, and an SSDI notice on the dashboard. The agent still does not auto-apply on third-party sites or take payment by itself.
 - **Talk back and forth with other AIs.** Done in Round A (`ai_conversation` with a real per-model log).
-- **Live phone and buyer email.** Calls and texts will go out through the owner's own phone with a free bridge app (Twilio stays an optional backup, off by default). Email drafts are already in Round C. Still later: the phone bridge itself.
-- **Cash, crypto, and funding search.** Track cash and crypto, connect a Kraken account, and hunt grants, inventor programs, and pitch contests, then fill out the applications. Every transfer, trade, or spend waits for approval.
+- **Live phone and buyer email.** Done in Round D for calls and texts through the owner's phone (webhook or KDE Connect; Twilio optional and off). Email drafts were added in Round C. A live two-way voice conversation still depends on the phone app you pair.
+- **Cash, crypto, and funding search.** Done in Round D: Kraken tracking (read-only by default, trades gated) and Grants.gov search with application drafts. Other funding sites and actual online submissions are still later.
 - **Files in and out.** Read, upload, and send files beyond the workspace folder, including email attachments.
 - **Live chat with people.** Done in Round C (`/live`, off until `LIVE_CHAT_TOKEN` is set).
 - **Camera.** Done in Round C. Record is available when a camera device is present; going live always needs approval and a stream URL.
-- **Alerts when you are away.** Email notices are done in Round A (SMTP, off until configured). Phone pings are still later.
+- **Alerts when you are away.** Email notices are done in Round A (SMTP, off until configured). Phone pings can use the Round D phone bridge after it is paired, and still wait for approval if they send a text.
 - **Flash drive.** Done in Round A for mounted removable drives.
 - **Any app.** Drive YouTube Music, Facebook, and other sites in the browser (the Playwright tool in the core is the start). Later, also operate installed desktop apps.
 - **Keep running without being opened.** Done in Round C (`service` command, a systemd unit, and a GitHub Actions morning cron that stays off until a secret is set).

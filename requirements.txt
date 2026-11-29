@@ -12,3 +12,4 @@ pypdf>=5.0
 reportlab>=4.0
 cryptography>=43
 pillow>=10
+playwright>=1.49

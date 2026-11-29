@@ -24,6 +24,10 @@ This is the first working core. Later features are listed in [ROADMAP.md](ROADMA
 - PDF read, fill, create, merge, split, and print through CUPS
 - Cursive or uploaded e-signatures stamped on a PDF only after you approve
 - Flash drive read and write for mounted USB drives
+- Two persistent Chrome screens with tabs, saved sign-ins, and unpacked extensions
+- Helpers for YouTube, YouTube Music, TikTok, and Facebook/Marketplace (posts and uploads wait for approval)
+- A video maker that joins moving clips with ffmpeg and can add a music bed (not a slideshow)
+- Voice input in the dashboard through the browser's speech-to-text
 
 ## One-time setup (GitHub Codespaces)
 
@@ -132,6 +136,6 @@ The browser and file tools need Node.js, because they start through `mcp_servers
 
 See [CHANGELOG.md](CHANGELOG.md) for what has been built so far, and [ROADMAP.md](ROADMAP.md) for later rounds (site helpers, video, phone, jobs, and funding).
 
-Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase.
+Email notices stay off until SMTP settings are filled in. Printing needs CUPS (`lp`) on the computer. The vault stays locked until you unlock it with a passphrase. The two Chrome screens use a persistent profile (sign in once, it stays). Voice input uses the browser's own speech-to-text and needs a microphone permission in Chrome. Free Pexels stock clips stay off until `PEXELS_API_KEY` is set.
 
 Money this agent helps you earn can count as income. If you receive disability or other benefits, talk to your benefits helper before the first payment lands.

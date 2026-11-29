@@ -10,10 +10,13 @@ from .agent import Agent, ToolRouter
 from .approvals import ApprovalGate
 from .auth import AuthStore
 from .builtin import BuiltinTools
+from .browser_tools import BrowserVideoTools
+from .browsers import BrowserHub
 from .config import (
     ACTION_LOG_PATH,
     APPROVALS_PATH,
     CONVERSATIONS_DIR,
+    DATA_DIR,
     DEFAULT_MODEL,
     OUTBOX_DIR,
     POLICY_PATH,
@@ -34,6 +37,8 @@ from .pdfs import PdfTools
 from .printing import Printer
 from .signatures import Signatures
 from .vault import Vault
+from .sites import SiteHelpers
+from .video import VideoMaker
 
 
 @dataclass
@@ -52,6 +57,8 @@ class Runtime:
     signatures: Signatures
     drives: FlashDrives
     printer: Printer
+    browsers: BrowserHub
+    video: VideoMaker
 
     async def close(self) -> None:
         if self.mcp_host is not None:
@@ -74,6 +81,7 @@ async def build_runtime(
     workspace: Path | None = None,
     printer: Printer | None = None,
     drives: FlashDrives | None = None,
+    browsers: BrowserHub | None = None,
 ) -> Runtime:
     ensure_dirs()
     workspace = (workspace or WORKSPACE_DIR).resolve()
@@ -101,7 +109,15 @@ async def build_runtime(
         SIGNATURES_DIR if workspace == WORKSPACE_DIR else workspace.parent / "signatures",
     )
     drives = drives or FlashDrives()
+    import os
+    profiles = DATA_DIR / "chrome-profiles" if workspace == WORKSPACE_DIR else workspace.parent / "chrome-profiles"
+    headless = os.getenv("BROWSER_HEADLESS", "true").strip().lower() not in {"0", "false", "no", "off"}
+    browsers = browsers or BrowserHub(profiles, headless=headless)
+    sites = SiteHelpers(browsers)
+    video = VideoMaker(workspace)
+    browser_tools = BrowserVideoTools(browsers, sites, video, workspace)
     features = FeatureTools(
+
         conversations=conversations,
         vault=vault,
         pdfs=pdfs,
@@ -114,7 +130,7 @@ async def build_runtime(
         workspace=workspace,
         primary_model=chosen_model,
         completer=second_completer or completer,
-        extras=[features],
+        extras=[features, browser_tools],
     )
     host = mcp_host
     if host is None and start_mcp:
@@ -145,4 +161,6 @@ async def build_runtime(
         signatures=signatures,
         drives=drives,
         printer=printer,
+        browsers=browsers,
+        video=video,
     )

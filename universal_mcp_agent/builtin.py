@@ -100,6 +100,10 @@ class BuiltinTools:
         return names
 
     def is_browser_tool(self, name: str) -> bool:
+        for extra in self.extras:
+            checker = getattr(extra, "is_browser_tool", None)
+            if checker and checker(name):
+                return True
         return False
 
     async def call(self, name: str, arguments: dict[str, Any] | None) -> str:

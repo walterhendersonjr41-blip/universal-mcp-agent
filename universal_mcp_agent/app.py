@@ -294,6 +294,11 @@ async def api_printers(_: str = Depends(require_dashboard), rt: Runtime = Depend
     return {"printers": rt.printer.list_printers()}
 
 
+@app.get("/api/browsers")
+async def api_browsers(_: str = Depends(require_dashboard), rt: Runtime = Depends(get_runtime)) -> dict:
+    return {"browsers": rt.browsers.status()}
+
+
 @app.get("/health")
 async def health() -> dict:
     return {"ok": True}

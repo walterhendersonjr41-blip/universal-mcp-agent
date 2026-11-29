@@ -138,6 +138,7 @@
         <div id="messages"></div>
         <form id="composer">
           <textarea id="prompt" placeholder="Tell the agent what to do" required></textarea>
+          <button id="micBtn" type="button" title="Speak with the browser's speech-to-text">Mic</button>
           <button type="submit">Send</button>
         </form>
       </section>
@@ -346,6 +347,31 @@
           if (data.type === "tool_result" && /outbox/i.test(data.message || "")) refreshOutbox();
         } catch (err) { /* ignore a bad event and keep listening */ }
       };
+    }
+
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      $("micBtn").disabled = true;
+      $("micBtn").title = "Voice input needs a browser with speech-to-text, such as Chrome.";
+    } else {
+      const recognition = new Speech();
+      recognition.lang = "en-US";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onresult = (event) => {
+        let text = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          text += event.results[i][0].transcript;
+        }
+        const box = $("prompt");
+        box.value = (box.value ? box.value + " " : "") + text.trim();
+      };
+      recognition.onerror = (event) => {
+        addBubble("agent", "Voice input: " + event.error);
+      };
+      $("micBtn").addEventListener("click", () => {
+        try { recognition.start(); } catch (err) { /* already started */ }
+      });
     }
 
     $("loginBtn").addEventListener("click", login);

@@ -23,6 +23,7 @@ VAULT_PATH = Path(os.getenv("VAULT_PATH", DATA_DIR / "vault.enc")).resolve()
 SIGNATURES_DIR = Path(os.getenv("SIGNATURES_DIR", DATA_DIR / "signatures")).resolve()
 
 DEFAULT_MODEL = os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash")
+IMAGE_MODEL = os.getenv("IMAGE_MODEL", "openrouter/google/gemini-2.5-flash-image")
 SECOND_OPINION_MODEL = os.getenv("SECOND_OPINION_MODEL", "").strip()
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8080"))

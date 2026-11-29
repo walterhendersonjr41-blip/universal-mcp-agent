@@ -29,6 +29,7 @@ from .conversations import ConversationStore, MultiAI
 from .events import EventBus
 from .feature_tools import FeatureTools
 from .flashdrive import FlashDrives
+from .images import Images
 from .mcp_host import McpHost
 from .mcp_server import build_mcp_server
 from .notices import Notifier, SmtpConfig
@@ -74,6 +75,7 @@ class Runtime:
     printer: Printer
     browsers: BrowserHub
     video: VideoMaker
+    images: Images
     gmail: GmailDrafts
     pages: GitHubPages
     watchlist: WatchList
@@ -143,6 +145,7 @@ async def build_runtime(
     browsers = browsers or BrowserHub(profiles, headless=headless)
     sites = SiteHelpers(browsers)
     video = VideoMaker(workspace)
+    images = Images(workspace, outbox)
     browser_tools = BrowserVideoTools(browsers, sites, video, workspace)
     data_root = DATA_DIR if workspace == WORKSPACE_DIR else workspace.parent
     rewind = RewindLog(data_root / "rewind")
@@ -171,6 +174,7 @@ async def build_runtime(
         signatures=signatures,
         drives=drives,
         printer=printer,
+        images=images,
     )
     builtin = BuiltinTools(
         outbox,
@@ -211,6 +215,7 @@ async def build_runtime(
         printer=printer,
         browsers=browsers,
         video=video,
+        images=images,
         gmail=gmail,
         pages=pages,
         watchlist=watchlist,

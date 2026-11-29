@@ -7,6 +7,7 @@ from typing import Any
 
 from .conversations import MultiAI
 from .flashdrive import FlashDrives
+from .images import Images
 from .pdfs import PdfTools
 from .printing import Printer
 from .signatures import Signatures
@@ -77,6 +78,15 @@ SPECS = [
     ),
     _tool("render_cursive_name", "Render a name in a cursive font and save it as a signature image (does not stamp a PDF).", {"name": {"type": "string"}, "filename": {"type": "string"}}, ["name"]),
     _tool("list_signatures", "List saved signature images.", {}),
+    _tool(
+        "generate_image",
+        "Make a picture from a text description and save it to the outbox.",
+        {
+            "prompt": {"type": "string", "description": "What the picture should show"},
+            "filename": {"type": "string", "description": "Optional file name, like sunset.png. Defaults to picture-<time>.png"},
+        },
+        ["prompt"],
+    ),
     _tool("list_flash_drives", "List mounted USB or removable drives.", {}),
     _tool("flash_list", "List files on a mounted flash drive.", {"mount": {"type": "string"}, "folder": {"type": "string"}}, ["mount"]),
     _tool("flash_read", "Read a text file from a mounted flash drive.", {"mount": {"type": "string"}, "path": {"type": "string"}}, ["mount", "path"]),
@@ -97,6 +107,7 @@ class FeatureTools:
         signatures: Signatures | None = None,
         drives: FlashDrives | None = None,
         printer: Printer | None = None,
+        images: Images | None = None,
     ) -> None:
         self.conversations = conversations
         self.vault = vault
@@ -104,6 +115,7 @@ class FeatureTools:
         self.signatures = signatures
         self.drives = drives
         self.printer = printer
+        self.images = images
 
     def openai_tools(self) -> list[dict[str, Any]]:
         return list(SPECS)
@@ -214,6 +226,11 @@ class FeatureTools:
                 return f"Saved cursive signature image: {path.name}"
             saved = self.signatures.list_saved()
             return "Saved signatures: " + (", ".join(saved) if saved else "(none)")
+
+        if name == "generate_image":
+            if self.images is None:
+                return "ERROR: picture-making is not available"
+            return self.images.generate(arguments.get("prompt", ""), arguments.get("filename") or None)
 
         if name.startswith("flash_") or name == "list_flash_drives":
             if self.drives is None:

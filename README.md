@@ -27,6 +27,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what has been built, and [ROADMAP.md](ROADM
 - Two persistent Chrome screens with tabs, saved sign-ins, and unpacked extensions
 - Helpers for YouTube, YouTube Music, TikTok, and Facebook/Marketplace (posts and uploads wait for approval)
 - A video maker that joins moving clips with ffmpeg and can add a music bed (not a slideshow)
+- Make a picture from a text description (OpenRouter image model, saved to the outbox)
 - Voice input in the dashboard through the browser's speech-to-text
 - Gmail drafts (OAuth; off until connected). Drafts are not sent automatically
 - Publish a folder to GitHub Pages after approval (`gh` or `GITHUB_TOKEN`)
@@ -130,6 +131,8 @@ Set `LLM_MODEL` to any [LiteLLM](https://docs.litellm.ai/docs/providers) model s
 - `openai/gpt-4o-mini` (needs `OPENAI_API_KEY`)
 - `anthropic/claude-sonnet-4-5` (needs `ANTHROPIC_API_KEY`)
 - `xai/grok-4-fast` (needs `XAI_API_KEY`)
+
+Pictures use `IMAGE_MODEL` (default `openrouter/google/gemini-2.5-flash-image`, needs `OPENROUTER_API_KEY`). Set it to any OpenRouter image model.
 
 ## What always needs your OK
 

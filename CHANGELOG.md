@@ -1,5 +1,9 @@
 # Changelog
 
+## Picture-making — 2026-11-29
+
+- New `generate_image` tool: make a picture from a text description and save it to the outbox. Uses `IMAGE_MODEL` (default `openrouter/google/gemini-2.5-flash-image`) through LiteLLM; needs `OPENROUTER_API_KEY`. Tested with a fake model, no internet and no key.
+
 ## Round D — 2026-11-29
 
 - Paid/tech job finder using the public Arbeitnow and Remotive APIs. Listings are saved, and applications are drafted to the outbox (not sent). `accept_job` waits for approval.

@@ -37,6 +37,7 @@ KNOWN_MODELS = [
     "openai/gpt-4o-mini",
     "anthropic/claude-sonnet-4-5",
     "xai/grok-4-fast",
+    "openrouter/qwen/qwen-2.5-72b-instruct",
 ]
 
 
